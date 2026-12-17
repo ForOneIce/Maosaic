@@ -72,7 +72,7 @@ npm run dev
 2. 将项目连同 [Pages 工作流](.github/workflows/pages.yml)、`package-lock.json` 和 [LICENSE](LICENSE) 推送到 `main` 分支。无需提交 `dist/` 或 `node_modules/`。
 3. 在 Actions 查看部署结果，或手动运行 `Deploy 猫塞克 to GitHub Pages`。工作流通过测试和构建后，仅发布 `dist/`。
 
-项目使用相对资源路径。例如，仓库名为 `maosaic` 时，默认站点地址为 `https://github.com/ForOneIce/-Maosaic`。详见 [GitHub Pages 自定义工作流](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)。
+项目使用相对资源路径。例如，仓库名为 `maosaic` 时，默认站点地址为 `https://github.com/ForOneIce/Maosaic`。详见 [GitHub Pages 自定义工作流](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)。
 
 ## 技术调研与选择
 
