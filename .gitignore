@@ -1,0 +1,32 @@
+# Node.js、Vite 和 TypeScript 构建产物
+node_modules/
+dist/
+.vite/
+*.tsbuildinfo
+
+# 本地配置与日志，保留可提交的环境变量模板
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.local
+*.log
+
+# 测试输出
+coverage/
+test-results/
+playwright-report/
+
+# Python 素材生成脚本的本地环境
+.venv/
+__pycache__/
+*.pyc
+
+# 编辑器个人配置和系统文件
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/tasks.json
+.DS_Store
+Thumbs.db
+Desktop.ini
