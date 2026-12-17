@@ -1,5 +1,14 @@
+import fluffyPaw from './fluffy-paw.webp'
+import { stretchArt, stretchPack, type StretchName } from './stretchStickers'
+
+const additions = Object.keys(stretchPack) as StretchName[]
 export const stickers = {
   dog: '腊肠狗',
+  fluffyPaw: '绒绒肉垫',
+  ...(Object.fromEntries(additions.map((name) => [name, stretchPack[name].label])) as Record<
+    StretchName,
+    string
+  >),
   cloud: '棉花云',
   cat: '懒腰猫',
   ice: '雪糕山',
@@ -17,8 +26,25 @@ export const stickers = {
 }
 export type Sticker = keyof typeof stickers
 export const names = Object.keys(stickers) as Sticker[]
-export const aspect = (name: Sticker) =>
-  name === 'ice' ? 0.8 : ['paw', 'cube', 'snow', 'ramen'].includes(name) ? 1.2 : name === 'cloud' ? 2 : 3.5
+export const stickerGroups: Record<string, Sticker[]> = {
+  全部: names,
+  萌宠: ['giraffe', 'tracks', 'snake', 'dog', 'fluffyPaw', 'cat', 'sheep', 'paw'],
+  美食: ['pizza', 'marshmallow', 'toast', 'ice', 'ramen', 'cube'],
+  自然: ['meteor', 'petals', 'sakura', 'maple', 'cloud', 'sunset', 'snow', 'grass', 'branch'],
+  趣玩: ['yarn', 'candle', 'balloon', 'mahjong', 'bricks', 'scarf', 'bubble', 'pencil'],
+}
+
+function isStretchName(name: Sticker): name is StretchName {
+  return name in stretchPack
+}
+
+export function aspect(name: Sticker) {
+  if (isStretchName(name)) return stretchPack[name].ratio
+  if (name === 'fluffyPaw') return 880 / 932
+  if (name === 'ice') return 0.8
+  if (['paw', 'cube', 'snow', 'ramen'].includes(name)) return 1.2
+  return name === 'cloud' ? 2 : 3.5
+}
 
 const ink = '#653944'
 const repeat = (n: number, f: (i: number) => string) => Array.from({ length: n }, (_, i) => f(i)).join('')
@@ -179,6 +205,18 @@ function pattern(name: Sticker, w: number) {
 
 // The editor's rectangle is always painted first. Artwork can extend beyond it.
 export function art(name: Sticker, ratio = aspect(name)) {
+  if (isStretchName(name)) return stretchArt(name, ratio)
+  if (name === 'fluffyPaw') {
+    // The 56% core (x: 22–78%, y: 28–84%) sits entirely inside the fur.
+    return {
+      src: fluffyPaw,
+      background: '#fffaf6',
+      left: -0.22 / 0.56,
+      top: -0.28 / 0.56,
+      width: 1 / 0.56,
+      height: 1 / 0.56,
+    }
+  }
   const animalKind = name === 'dog' || name === 'cat'
   const isCloud = name === 'cloud' || name === 'sunset'
   const pad = animalKind ? 36 : isCloud ? 24 : 13

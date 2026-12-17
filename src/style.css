@@ -147,7 +147,7 @@ dialog header,
   align-items: center;
   justify-content: center;
   flex-direction: column;
-  padding: 36px 0 clamp(66px, 11vh, 138px);
+  padding: 36px 0 clamp(12px, 11vh - 56px, 82px);
 }
 h1 {
   position: relative;
@@ -290,6 +290,22 @@ h1 svg {
 }
 .trust .lucide {
   color: #53af97;
+}
+.license-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  column-gap: 12px;
+  padding: 0 12px max(12px, env(safe-area-inset-bottom));
+  color: #805e71;
+  font-size: 12px;
+}
+.license-footer button {
+  min-height: 44px;
+  color: #a33765;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .decor {
   position: absolute;
@@ -588,6 +604,17 @@ aside {
   color: #d23877;
   background: #ffe8f2;
 }
+.sticker-groups {
+  display: flex;
+  margin: 0 0 8px;
+  color: #866073;
+}
+.sticker-groups button {
+  flex: 1;
+  min-height: 36px;
+  border-radius: 18px;
+  font-size: 13px;
+}
 .tool-list {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -810,7 +837,7 @@ aside {
     width: 39px;
   }
   .landing {
-    padding: 64px 0 max(76px, 10vh);
+    padding: 64px 0 max(20px, 10vh - 56px);
   }
   h1 {
     font-size: clamp(29px, 9vw, 51px);
@@ -928,6 +955,9 @@ aside {
   .tabs .lucide {
     width: 17px;
   }
+  .sticker-groups {
+    margin: 0 12px 4px;
+  }
   .tool-list {
     display: flex;
     gap: 8px;
@@ -940,6 +970,7 @@ aside {
     width: 85px;
     min-height: 86px;
     font-size: 12px;
+    white-space: nowrap;
   }
   .tool-list img {
     height: 48px;
@@ -976,7 +1007,7 @@ aside {
 @media (max-height: 700px) {
   .landing {
     padding-top: 26px;
-    padding-bottom: 42px;
+    padding-bottom: 4px;
   }
   .tagline {
     margin-top: 13px;
@@ -995,7 +1026,7 @@ aside {
 }
 @media (max-width: 760px) and (max-height: 620px) {
   .landing {
-    padding: 14px 0 max(15px, env(safe-area-inset-bottom));
+    padding: 14px 0 0;
   }
   .tagline {
     margin-bottom: 34px;

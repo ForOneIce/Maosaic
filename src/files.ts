@@ -1,6 +1,6 @@
 import { cleanJpeg, exportWithMetadata, readMetadata } from './metadata'
 import { convertHeif, heifType } from './heif'
-import { art, type Sticker } from './stickers'
+import { art, aspect, type Sticker } from './stickers'
 
 export type Photo = Awaited<ReturnType<typeof openPhoto>>
 export type Mask = {
@@ -95,16 +95,28 @@ export async function openPhoto(file: Blob) {
 }
 
 export function layer(m: Mask) {
-  if (m.kind === 'solid' || m.kind === 'custom')
+  if (m.kind === 'solid' || m.kind === 'custom') {
     return {
       background: m.kind === 'solid' ? m.color : '#ffffff',
       src: m.custom?.src,
-      left: 0,
-      top: 0,
-      width: 1,
-      height: 1,
+      pieces: [{ left: 0, top: 0, width: 1, height: 1 }],
     }
-  return art(m.kind, m.w / m.h)
+  }
+  const ratio = m.w / m.h
+  const a = art(m.kind, ratio)
+  if (m.kind !== 'fluffyPaw') return { ...a, pieces: [a] }
+
+  // Share the same row/column layout in the editor and the exported image.
+  const stretch = ratio / aspect(m.kind)
+  const cols = Math.min(16, Math.max(1, Math.round(stretch)))
+  const rows = Math.min(16, Math.max(1, Math.round(1 / stretch)))
+  const pieces = Array.from({ length: cols * rows }, (_, i) => ({
+    left: ((i % cols) + a.left) / cols,
+    top: (Math.floor(i / cols) + a.top) / rows,
+    width: a.width / cols,
+    height: a.height / rows,
+  }))
+  return { ...a, pieces }
 }
 
 export const isLongImage = ({ width, height }: { width: number; height: number }) => height >= width * 3
@@ -152,17 +164,22 @@ export async function flatten(photo: Photo, masks: Mask[], options: ExportOption
       }
       for (const { a, image, x, y, w, h } of layers) {
         const localY = y - top
-        const artTop = localY + a.top * h
-        // Include overhanging artwork even when the protected box is in another strip.
-        if (artTop >= rows || artTop + a.height * h <= 0) continue
-        ctx.fillStyle = a.background
-        ctx.fillRect(
-          Math.floor(x),
-          Math.floor(localY),
-          Math.ceil(x + w) - Math.floor(x),
-          Math.ceil(localY + h) - Math.floor(localY),
-        )
-        if (image) ctx.drawImage(image, x + a.left * w, artTop, a.width * w, a.height * h)
+        if (localY < rows && localY + h > 0) {
+          ctx.fillStyle = a.background
+          ctx.fillRect(
+            Math.floor(x),
+            Math.floor(localY),
+            Math.ceil(x + w) - Math.floor(x),
+            Math.ceil(localY + h) - Math.floor(localY),
+          )
+        }
+        // Artwork can extend into a strip even when the protected box does not.
+        if (!image) continue
+        for (const part of a.pieces) {
+          const artTop = localY + part.top * h
+          if (artTop >= rows || artTop + part.height * h <= 0) continue
+          ctx.drawImage(image, x + part.left * w, artTop, part.width * w, part.height * h)
+        }
       }
       if (ctx.isContextLost?.()) throw Error('画布内存不足，请重试')
     }

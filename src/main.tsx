@@ -42,6 +42,23 @@ const privacy = [
   ],
 ]
 
+const license = [
+  [
+    'CC BY-NC-SA 4.0',
+    '除另有说明外，猫塞克的原创代码、文档和美术素材采用知识共享「署名—非商业性使用—相同方式共享」4.0 国际许可协议。',
+  ],
+  [
+    '如何分享或改编？',
+    '请注明「猫塞克 · ForOneIce」，附上原作和协议链接，并说明是否修改。商用需另行授权。分享改编作品时，请使用相同或协议允许的兼容许可。',
+  ],
+  [
+    '你的照片呢？',
+    '你的照片不会仅因使用猫塞克处理而自动适用本协议。第三方依赖、字体和示例照片仍适用各自的许可。',
+  ],
+]
+
+const infoSections = { 使用指南: help, 隐私说明: privacy, 许可协议: license }
+
 function Decorations() {
   return (
     <div className="decor" aria-hidden="true">
@@ -96,7 +113,7 @@ function Decorations() {
 function App() {
   const [photo, setPhoto] = useState<Photo>()
   const [busy, setBusy] = useState(false)
-  const [info, setInfo] = useState<'使用指南' | '隐私说明'>()
+  const [info, setInfo] = useState<keyof typeof infoSections>()
   const [over, setOver] = useState(false)
   const [message, setMessage] = useState('')
   const input = useRef<HTMLInputElement>(null)
@@ -182,7 +199,7 @@ function App() {
             <path d="M6 16L11 3m7 22 16-14m-9 26 14-3" />
           </svg>
         </h1>
-        <p className="tagline">用可爱贴纸藏好小秘密，安心分享每张照片</p>
+        <p className="tagline">小猫守秘密，分享更安心。</p>
         <div className="upload-wrap">
           <Decorations />
           <div
@@ -248,14 +265,30 @@ function App() {
           }}
         />
       </main>
+      <footer className="license-footer">
+        <span>© 猫塞克 · ForOneIce</span>
+        <button aria-haspopup="dialog" onClick={() => setInfo('许可协议')}>
+          CC BY-NC-SA 4.0
+        </button>
+      </footer>
       {info && (
         <Dialog title={info} close={() => setInfo(undefined)}>
-          {(info === '使用指南' ? help : privacy).map(([label, text]) => (
+          {infoSections[info].map(([label, text]) => (
             <div className="explain" key={label}>
               <h3>{label}</h3>
               <p>{text}</p>
             </div>
           ))}
+          {info === '许可协议' && (
+            <a
+              className="secondary wide"
+              href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans"
+              target="_blank"
+              rel="license noopener noreferrer"
+            >
+              查看官方中文说明 <ArrowRight />
+            </a>
+          )}
         </Dialog>
       )}
       {message && (

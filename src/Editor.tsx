@@ -17,7 +17,7 @@ import { Dialog } from './Dialog'
 import { exportPhoto, isLongImage, localImage, outputScale, type Mask, type Photo } from './files'
 import { imageAccept } from './heif'
 import type { MetaItem } from './metadata'
-import { art, names, stickers, type Sticker as Kind } from './stickers'
+import { art, names, stickerGroups, stickers, type Sticker as Kind } from './stickers'
 import { Stage } from './Stage'
 
 const presets = [
@@ -116,6 +116,8 @@ type Result = { url: string; name: string; description: string }
 export function Editor({ photo, exit }: { photo: Photo; exit: () => void }) {
   const [tool, setTool] = useState<Tool>({ kind: 'dog', color: swatches[0] })
   const [tab, setTab] = useState(0)
+  const [category, setCategory] = useState('全部')
+  const [thumbnails] = useState(() => new Map(names.map((name) => [name, art(name).src])))
   const [selected, select] = useState<number>()
   const [historyList, setHistory] = useState<Mask[][]>([[]])
   const [index, setIndex] = useState(0)
@@ -308,7 +310,10 @@ export function Editor({ photo, exit }: { photo: Photo; exit: () => void }) {
                   return
                 }
                 setTab(i)
-                if (i === 0) choose(tool.kind === 'custom' || tool.kind === 'solid' ? 'dog' : tool.kind)
+                if (i === 0)
+                  choose(
+                    tool.kind === 'custom' || tool.kind === 'solid' ? stickerGroups[category][0] : tool.kind,
+                  )
                 if (i === 1) choose('solid')
                 if (i === 2) choose('custom', tool.color, customs[0])
               }}
@@ -322,11 +327,28 @@ export function Editor({ photo, exit }: { photo: Photo; exit: () => void }) {
             专业模式
           </button>
         </div>
-        <div className="tool-list">
+        {tab === 0 && (
+          <div className="sticker-groups" role="group" aria-label="贴纸分类">
+            {Object.entries(stickerGroups).map(([group, items]) => (
+              <button
+                key={group}
+                aria-pressed={category === group}
+                onClick={() => {
+                  if (group === category) return
+                  setCategory(group)
+                  choose(items[0])
+                }}
+              >
+                {group}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="tool-list" key={`${tab}-${category}`}>
           {tab === 0 &&
-            names.map((name) => (
+            stickerGroups[category].map((name) => (
               <button key={name} aria-pressed={tool.kind === name} onClick={() => choose(name)}>
-                <img src={art(name).src} alt="" />
+                <img src={thumbnails.get(name)} alt="" />
                 {stickers[name]}
               </button>
             ))}

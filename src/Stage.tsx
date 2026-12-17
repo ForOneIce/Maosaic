@@ -33,19 +33,21 @@ function MaskView({ mask, active, photo }: { mask: Mask; active: boolean; photo:
         background: a.background,
       }}
     >
-      {a.src && (
-        <img
-          draggable={false}
-          alt=""
-          src={a.src}
-          style={{
-            left: pct(a.left),
-            top: pct(a.top),
-            width: pct(a.width),
-            height: pct(a.height),
-          }}
-        />
-      )}
+      {a.src &&
+        a.pieces.map((part, i) => (
+          <img
+            key={i}
+            draggable={false}
+            alt=""
+            src={a.src}
+            style={{
+              left: pct(part.left),
+              top: pct(part.top),
+              width: pct(part.width),
+              height: pct(part.height),
+            }}
+          />
+        ))}
     </div>
   )
 }

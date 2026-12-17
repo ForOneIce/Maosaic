@@ -6,9 +6,10 @@ export default defineConfig({
   optimizeDeps: { include: ['heic-to/csp', 'fflate'] },
   plugins: [
     {
-      name: 'image-codec-notices',
+      name: 'license-notices',
       apply: 'build',
       generateBundle() {
+        this.emitFile({ type: 'asset', fileName: 'LICENSE.txt', source: readFileSync('LICENSE') })
         const notices = ['heic-to', 'fflate'].map((name) => {
           const root = `node_modules/${name}`
           const { version, repository } = JSON.parse(readFileSync(`${root}/package.json`, 'utf8'))
