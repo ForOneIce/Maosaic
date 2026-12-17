@@ -450,6 +450,7 @@ dialog p {
   inset: 0 0 44px;
   overflow: auto;
   overscroll-behavior: contain;
+  overflow-anchor: none;
   display: flex;
 }
 .paper {
@@ -463,6 +464,8 @@ dialog p {
   height: 100%;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
   cursor: crosshair;
   touch-action: none;
   box-shadow: 0 4px 16px #6a3f521a;
@@ -476,7 +479,15 @@ dialog p {
   height: 100%;
 }
 .clip {
+  /* Keep sticker repaints off the photo and clip decorations without scrolling. */
   overflow: hidden;
+  overflow: clip;
+  contain: paint;
+  transform: translateZ(0);
+}
+.sticker-piece {
+  position: absolute;
+  pointer-events: none;
 }
 .mask {
   position: absolute;

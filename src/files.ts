@@ -94,7 +94,7 @@ export async function openPhoto(file: Blob) {
   }
 }
 
-export function layer(m: Mask) {
+export function layer(m: Pick<Mask, 'kind' | 'color' | 'custom' | 'w' | 'h'>) {
   if (m.kind === 'solid' || m.kind === 'custom') {
     return {
       background: m.kind === 'solid' ? m.color : '#ffffff',

@@ -6,7 +6,8 @@ import { art } from './stickers'
 import { openPhoto, type Photo } from './files'
 import { imageAccept } from './heif'
 import { Editor } from './Editor'
-import secretPaw from './secret-paw.webp'
+import homePaw from './home-paw.webp'
+import sampleThumb from './sample-thumb.webp?inline'
 import './style.css'
 
 const help = [
@@ -224,7 +225,8 @@ function App() {
             <div className="upload-inner">
               <img
                 className="mascot"
-                src={secretPaw}
+                src={homePaw}
+                fetchPriority="high"
                 alt="毛绒绒的小猫爪轻轻按住一封心形封口的信"
                 draggable={false}
               />
@@ -243,7 +245,7 @@ function App() {
                   void load()
                 }}
               >
-                <img src="./sample.jpg" alt="" />
+                <img src={sampleThumb} alt="" />
                 试试示例图 <ArrowRight />
               </button>
             </div>

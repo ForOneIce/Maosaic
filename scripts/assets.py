@@ -4,6 +4,7 @@ from pathlib import Path
 from urllib.request import urlopen
 from PIL import Image, ImageOps, TiffImagePlugin
 from fontTools import subset
+from home_images import generate_home_images
 
 root = Path(__file__).resolve().parents[1]
 fonts = root / 'node_modules/@fontsource/zcool-kuaile'
@@ -26,3 +27,4 @@ ratio = TiffImagePlugin.IFDRational
 exif[34853] = {1: 'N', 2: tuple(map(ratio, [31, 14, 0])), 3: 'E', 4: tuple(map(ratio, [121, 28, 0]))}
 exif[34665] = {36867: '2025:03:06 16:35:00', 34855: 200, 33437: ratio(18, 10)}
 image.save(root / 'public/sample.jpg', exif=exif, quality=90)
+generate_home_images()

@@ -1,12 +1,11 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { Hand, MoveDiagonal2, MoveHorizontal, MoveVertical, Minus, Plus, Scan } from 'lucide-react'
 import { isLongImage, layer, type Mask, type Photo } from './files'
+import { clamp, dragMask, prepareSticker, sameBox, type Drag } from './stagePreview'
 import { aspect } from './stickers'
 
 type Tool = Pick<Mask, 'kind' | 'color' | 'custom'>
 type Point = { x: number; y: number }
-type Action = 'move' | 'draw' | 'width' | 'height' | 'resize'
-type Drag = { id: number; start: Point; original: Mask; action: Action; current: Mask }
 type Props = {
   photo: Photo
   tool: Tool
@@ -15,47 +14,56 @@ type Props = {
   select: (id?: number) => void
   commit: (masks: Mask[]) => void
 }
-const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(n, max))
 const pct = (value: number) => `${value * 100}%`
 let nextId = 1
 
-function MaskView({ mask, active, photo }: { mask: Mask; active: boolean; photo: Photo }) {
-  const a = layer(mask)
+type Piece = ReturnType<typeof layer>['pieces'][number]
+
+const StickerPiece = memo(function StickerPiece({ src, part }: { src: string; part: Piece }) {
+  const host = useRef<HTMLSpanElement>(null)
+  useLayoutEffect(() => prepareSticker(host.current!, src), [src])
+  return (
+    <span
+      ref={host}
+      className="sticker-piece"
+      style={{
+        left: pct(part.left),
+        top: pct(part.top),
+        width: pct(part.width),
+        height: pct(part.height),
+      }}
+    />
+  )
+})
+
+const MaskView = memo(function MaskView({ mask, photo }: { mask: Mask; photo: Photo }) {
+  const { kind, color, custom, w, h } = mask
+  const { background, src, pieces } = useMemo(
+    () => layer({ kind, color, custom, w, h }),
+    [kind, color, custom, w, h],
+  )
   return (
     <div
-      className={'mask' + (active ? ' active' : '')}
+      className="mask"
       data-id={mask.id}
       style={{
         left: pct(mask.x / photo.width),
         top: pct(mask.y / photo.height),
         width: pct(mask.w / photo.width),
         height: pct(mask.h / photo.height),
-        background: a.background,
+        background,
       }}
     >
-      {a.src &&
-        a.pieces.map((part, i) => (
-          <img
-            key={i}
-            draggable={false}
-            alt=""
-            src={a.src}
-            style={{
-              left: pct(part.left),
-              top: pct(part.top),
-              width: pct(part.width),
-              height: pct(part.height),
-            }}
-          />
-        ))}
+      {src && pieces.map((part, i) => <StickerPiece key={i} src={src} part={part} />)}
     </div>
   )
-}
+})
 
 export function Stage({ photo, masks, selected, select, commit, tool }: Props) {
   const wrap = useRef<HTMLDivElement>(null)
   const surface = useRef<HTMLDivElement>(null)
   const drag = useRef<Drag | null>(null)
+  const frame = useRef<number | undefined>(undefined)
   const panStart = useRef<{ id: number; x: number; y: number } | undefined>(undefined)
   const [pan, setPan] = useState(false)
   const [draft, setDraft] = useState<Mask>()
@@ -71,6 +79,11 @@ export function Stage({ photo, masks, selected, select, commit, tool }: Props) {
     position.current.value = String(range > 0 ? Math.round((el.scrollTop / range) * 1000) : 0)
   }
   useEffect(() => setPan(false), [tool])
+  useEffect(() => {
+    return () => {
+      if (frame.current !== undefined) cancelAnimationFrame(frame.current)
+    }
+  }, [])
   useEffect(() => {
     const el = wrap.current!
     const observer = new ResizeObserver(() => {
@@ -105,7 +118,7 @@ export function Stage({ photo, masks, selected, select, commit, tool }: Props) {
     }
   }
   function down(e: PointerEvent<HTMLDivElement>) {
-    if (!e.isPrimary || drag.current || e.button !== 0) return
+    if (!e.isPrimary || drag.current || panStart.current || e.button !== 0) return
     e.currentTarget.setPointerCapture(e.pointerId)
     if (pan) {
       panStart.current = {
@@ -116,9 +129,14 @@ export function Stage({ photo, masks, selected, select, commit, tool }: Props) {
       return
     }
     const start = point(e)
+    if (!Number.isFinite(start.x) || !Number.isFinite(start.y)) return
     const hit = (e.target as HTMLElement).closest<HTMLElement>('[data-id]')
     const existing = masks.find((m) => m.id === Number(hit?.dataset.id))
-    const action = (hit?.dataset.action || 'move') as Action
+    const action = (hit?.dataset.action || 'move') as Drag['action']
+    if (!existing) {
+      start.x = clamp(start.x, 0, W)
+      start.y = clamp(start.y, 0, H)
+    }
     const m = existing || makeMask(start)
     drag.current = { id: e.pointerId, start, original: m, action: existing ? action : 'draw', current: m }
     select(m.id)
@@ -132,39 +150,22 @@ export function Stage({ photo, masks, selected, select, commit, tool }: Props) {
     }
     const d = drag.current
     if (!d || d.id !== e.pointerId) return
-    const { original: m, start, action } = d
-    const p = point(e)
-    const dx = p.x - start.x,
-      dy = p.y - start.y
     const min = Math.min(W, H, (10 * W) / (size.w * zoom))
-    let next = { ...m }
-    if (action === 'draw') {
-      if (Math.hypot(dx, dy) < min * 0.55) return
-      const x = clamp(p.x, 0, W),
-        y = clamp(p.y, 0, H)
-      const w = Math.max(Math.abs(x - start.x), min),
-        h = Math.max(Math.abs(y - start.y), min)
-      next = {
-        ...m,
-        x: clamp(Math.min(x, start.x), 0, W - w),
-        y: clamp(Math.min(y, start.y), 0, H - h),
-        w,
-        h,
-      }
-    } else if (action === 'move') {
-      next.x = clamp(m.x + dx, 0, W - m.w)
-      next.y = clamp(m.y + dy, 0, H - m.h)
-    } else {
-      if (action !== 'height') next.w = clamp(m.w + dx, Math.min(min, W - m.x), W - m.x)
-      if (action !== 'width') next.h = clamp(m.h + dy, Math.min(min, H - m.y), H - m.y)
-    }
+    const next = dragMask(d, point(e), W, H, min)
+    if (next === d.current) return
     d.current = next
-    setDraft(next)
+    if (frame.current !== undefined) return
+    frame.current = requestAnimationFrame(() => {
+      frame.current = undefined
+      setDraft(d.current)
+    })
   }
   function finish(e: PointerEvent, cancel = false) {
     if (panStart.current?.id === e.pointerId) panStart.current = undefined
     const d = drag.current
     if (!d || d.id !== e.pointerId) return
+    if (frame.current !== undefined) cancelAnimationFrame(frame.current)
+    frame.current = undefined
     drag.current = null
     setDraft(undefined)
     if (cancel) {
@@ -172,7 +173,8 @@ export function Stage({ photo, masks, selected, select, commit, tool }: Props) {
       return
     }
     if (d.action === 'draw') commit([...masks, d.current])
-    else if (d.current !== d.original) commit(masks.map((m) => (m.id === d.original.id ? d.current : m)))
+    else if (!sameBox(d.current, d.original))
+      commit(masks.map((m) => (m.id === d.original.id ? d.current : m)))
   }
   function changeZoom(next: number) {
     const el = wrap.current!
@@ -233,7 +235,7 @@ export function Stage({ photo, masks, selected, select, commit, tool }: Props) {
             <img src={photo.src} alt="正在编辑的照片" draggable={false} className="photo" />
             <div className="clip">
               {items.map((m) => (
-                <MaskView key={m.id} mask={m} active={m.id === selected} photo={photo} />
+                <MaskView key={m.id} mask={m} photo={photo} />
               ))}
             </div>
             {active && (
